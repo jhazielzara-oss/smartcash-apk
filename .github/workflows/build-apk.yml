@@ -25,7 +25,7 @@ jobs:
 
       - name: Instalar Buildozer y Cython
         run: |
-          python3 -m pip install --upgrade pip wheel setuptools cython==0.29.36 buildozer
+          python3 -m pip install --upgrade "pip<25" wheel setuptools cython==0.29.36 buildozer
 
       - name: Compilar APK con Buildozer
         run: |
@@ -34,17 +34,21 @@ jobs:
           SDK_ROOT="/home/runner/.buildozer/android/platform/android-sdk"
           mkdir -p "$SDK_ROOT/cmdline-tools/latest"
           if [ ! -f "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
-             curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdline-tools.zip
-             unzip -q /tmp/cmdline-tools.zip -d /tmp/cmdline-extract
-             mv /tmp/cmdline-extract/cmdline-tools/* "$SDK_ROOT/cmdline-tools/latest/"
-             rm -rf /tmp/cmdline-tools.zip /tmp/cmdline-extract
-           fi
-           mkdir -p "$SDK_ROOT/tools/bin"
-            ln -sf "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "$SDK_ROOT/tools/bin/sdkmanager"
-           chmod +x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "$SDK_ROOT/tools/bin/sdkmanager"
-           set +o pipefail
-           yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
+            curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdline-tools.zip
+            unzip -q /tmp/cmdline-tools.zip -d /tmp/cmdline-extract
+            mv /tmp/cmdline-extract/cmdline-tools/* "$SDK_ROOT/cmdline-tools/latest/"
+            rm -rf /tmp/cmdline-tools.zip /tmp/cmdline-extract
+          fi
+          mkdir -p "$SDK_ROOT/tools/bin"
+          ln -sf "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "$SDK_ROOT/tools/bin/sdkmanager"
+          chmod +x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "$SDK_ROOT/tools/bin/sdkmanager"
+          set +o pipefail
+          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
           "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-33" "build-tools;33.0.2"
+
+          # Limpiar venv roto si quedó de un intento anterior
+          rm -rf .buildozer/android/platform/build-*/build/venv
+
           buildozer android debug
 
       - name: Subir APK como artefacto
