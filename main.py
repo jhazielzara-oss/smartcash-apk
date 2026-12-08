@@ -1,3 +1,4 @@
+import os
 import requests
 import base64
 import io
@@ -13,10 +14,11 @@ from kivy.graphics import Color, RoundedRectangle
 from kivy.uix.scrollview import ScrollView
 from kivy.core.image import Image as CoreImage
 from kivy.uix.image import Image as QRImage
+from kivy.storage.jsonstore import JsonStore
 
 
-# Cambia 127.0.0.1 por la IP local de tu laptop al probar desde el celular (APK)
-SERVIDOR = "http://192.168.137.1:5000"
+# IP/URL inicial si todavía no se ha guardado ninguna desde la app
+SERVIDOR_POR_DEFECTO = "http://192.168.137.1:5000"
 token = None
 
 # Colores originales
@@ -32,13 +34,40 @@ AZUL = (66/255, 165/255, 1, 1)
 
 class SmartCash(App):
 
+    def obtener_store_config(self):
+        ruta = os.path.join(self.user_data_dir, "config_servidor.json")
+        return JsonStore(ruta)
+
+    def obtener_servidor(self):
+        store = self.obtener_store_config()
+        if store.exists("servidor"):
+            url = store.get("servidor").get("url", "").strip()
+            if url:
+                return url.rstrip("/")
+        return SERVIDOR_POR_DEFECTO.rstrip("/")
+
+    def guardar_servidor(self, instancia):
+        nueva_url = self.campo_servidor.text.strip().rstrip("/")
+        if not nueva_url:
+            self.mensaje("Servidor", "Escribe una dirección válida (ej. http://192.168.1.7:5000).")
+            return
+
+        if not nueva_url.startswith(("http://", "https://")):
+            nueva_url = f"http://{nueva_url}"
+
+        store = self.obtener_store_config()
+        store.put("servidor", url=nueva_url)
+        self.campo_servidor.text = nueva_url
+        self.mensaje("Servidor guardado", f"URL activa:\n{nueva_url}")
+
     def build(self):
         Window.clearcolor = FONDO
+        Window.softinput_mode = "pan"
 
         self.contenedor = BoxLayout(
             orientation="vertical",
-            padding=25,
-            spacing=15
+            padding=[18, 15, 18, 15],
+            spacing=10
         )
 
         self.mostrar_login()
@@ -136,32 +165,66 @@ class SmartCash(App):
     def mostrar_login(self):
         self.contenedor.clear_widgets()
 
-        self.contenedor.add_widget(Label(
+        scroll = ScrollView(
+            do_scroll_x=False,
+            do_scroll_y=True
+        )
+
+        cuerpo = BoxLayout(
+            orientation="vertical",
+            spacing=14,
+            padding=[0, 5, 0, 25],
+            size_hint_y=None
+        )
+        cuerpo.bind(minimum_height=cuerpo.setter("height"))
+
+        cuerpo.add_widget(Label(
             text="[b]SMARTCASH[/b]",
             markup=True,
-            font_size=36,
+            font_size=32,
             color=PRINCIPAL,
             size_hint_y=None,
-            height=90
+            height=55
         ))
 
-        self.contenedor.add_widget(Label(
+        cuerpo.add_widget(Label(
             text="CAJERO AUTOMÁTICO DIGITAL",
-            font_size=13,
+            font_size=12,
             color=SECUNDARIO,
             size_hint_y=None,
-            height=35
+            height=24
         ))
 
+        # Tarjeta de configuración de servidor (sin recompilar APK)
+        caja_srv = self.tarjeta()
+        caja_srv.add_widget(Label(
+            text="[b]Servidor / Host[/b]",
+            markup=True,
+            font_size=16,
+            color=TEXTO,
+            size_hint_y=None,
+            height=28
+        ))
+        self.campo_servidor = self.crear_campo("http://192.168.1.7:5000")
+        self.campo_servidor.text = self.obtener_servidor()
+        caja_srv.add_widget(self.campo_servidor)
+        caja_srv.add_widget(self.crear_boton(
+            "GUARDAR SERVIDOR",
+            AZUL,
+            self.guardar_servidor
+        ))
+        cuerpo.add_widget(caja_srv)
+
+        # Tarjeta de inicio de sesión
         tarjeta = self.tarjeta()
 
         tarjeta.add_widget(Label(
             text="[b]Iniciar sesión[/b]",
             markup=True,
-            font_size=23,
+            font_size=22,
             color=TEXTO,
             size_hint_y=None,
-            height=50
+            height=40
         ))
 
         self.usuario = self.crear_campo("Nombre de usuario")
@@ -176,17 +239,20 @@ class SmartCash(App):
             self.iniciar_sesion
         ))
 
-        self.contenedor.add_widget(tarjeta)
-        self.contenedor.add_widget(self.crear_boton(
+        cuerpo.add_widget(tarjeta)
+        cuerpo.add_widget(self.crear_boton(
             "CREAR CUENTA NUEVA",
             AZUL,
             self.pantalla_registro
         ))
-        self.contenedor.add_widget(self.crear_boton(
+        cuerpo.add_widget(self.crear_boton(
             "ACCESO ADMINISTRADOR",
             PRINCIPAL,
             self.pantalla_login_admin
         ))
+
+        scroll.add_widget(cuerpo)
+        self.contenedor.add_widget(scroll)
 
     # -------------------------
     # LOGIN DE ADMINISTRADOR
@@ -224,9 +290,10 @@ class SmartCash(App):
         ))
 
     def iniciar_sesion_admin(self, instancia):
+        servidor = self.obtener_servidor()
         try:
             respuesta = requests.post(
-                f"{SERVIDOR}/api/admin/login",
+                f"{servidor}/api/admin/login",
                 json={
                     "usuario": self.admin_usuario.text.strip(),
                     "password": self.admin_password.text.strip()
@@ -248,7 +315,7 @@ class SmartCash(App):
         except requests.RequestException:
             self.mensaje(
                 "Error",
-                "No se pudo conectar con SmartCash."
+                f"No se pudo conectar con:\n{servidor}"
             )
 
     # -------------------------
@@ -284,9 +351,10 @@ class SmartCash(App):
         ))
 
     def consultar_usuarios_admin(self, instancia):
+        servidor = self.obtener_servidor()
         try:
             respuesta = requests.get(
-                f"{SERVIDOR}/api/admin/usuarios",
+                f"{servidor}/api/admin/usuarios",
                 headers={
                     "Authorization": f"Bearer {self.token_admin}"
                 },
@@ -349,9 +417,10 @@ class SmartCash(App):
             self.mensaje("Error", "No se pudieron consultar los usuarios.")
 
     def consultar_movimientos_admin(self, instancia):
+        servidor = self.obtener_servidor()
         try:
             respuesta = requests.get(
-                f"{SERVIDOR}/api/admin/movimientos",
+                f"{servidor}/api/admin/movimientos",
                 headers={
                     "Authorization": f"Bearer {self.token_admin}"
                 },
@@ -483,6 +552,7 @@ class SmartCash(App):
         ))
 
     def registrar_usuario(self, instancia):
+        servidor = self.obtener_servidor()
         datos = {
             "nombre": self.nombre_registro.text.strip(),
             "usuario": self.usuario_registro.text.strip(),
@@ -492,7 +562,7 @@ class SmartCash(App):
 
         try:
             respuesta = requests.post(
-                f"{SERVIDOR}/api/registro",
+                f"{servidor}/api/registro",
                 json=datos,
                 timeout=5
             )
@@ -516,7 +586,7 @@ class SmartCash(App):
         except requests.RequestException:
             self.mensaje(
                 "Error",
-                "No se pudo conectar con SmartCash."
+                f"No se pudo conectar con:\n{servidor}"
             )
 
     # -------------------------
@@ -525,10 +595,11 @@ class SmartCash(App):
 
     def iniciar_sesion(self, instancia):
         global token
+        servidor = self.obtener_servidor()
 
         try:
             respuesta = requests.post(
-                f"{SERVIDOR}/api/login",
+                f"{servidor}/api/login",
                 json={
                     "usuario": self.usuario.text.strip(),
                     "pin": self.pin.text.strip()
@@ -546,7 +617,7 @@ class SmartCash(App):
                 self.mensaje("Error", datos.get("error", "Error de acceso."))
 
         except requests.RequestException:
-            self.mensaje("Error", "No se pudo conectar con SmartCash.")
+            self.mensaje("Error", f"No se pudo conectar con:\n{servidor}")
 
     # -------------------------
     # MENÚ PRINCIPAL
@@ -605,9 +676,10 @@ class SmartCash(App):
     # -------------------------
 
     def vincular_telegram(self, instancia):
+        servidor = self.obtener_servidor()
         try:
             respuesta = requests.post(
-                f"{SERVIDOR}/api/telegram/vincular",
+                f"{servidor}/api/telegram/vincular",
                 headers={"Authorization": f"Bearer {token}"},
                 timeout=10
             )
@@ -676,7 +748,7 @@ class SmartCash(App):
         except (requests.RequestException, ValueError, KeyError):
             self.mensaje(
                 "Telegram",
-                "No se pudo conectar con el servidor."
+                f"No se pudo conectar con:\n{servidor}"
             )
 
     # -------------------------
@@ -684,9 +756,10 @@ class SmartCash(App):
     # -------------------------
 
     def consultar_saldo(self, instancia):
+        servidor = self.obtener_servidor()
         try:
             respuesta = requests.get(
-                f"{SERVIDOR}/api/saldo",
+                f"{servidor}/api/saldo",
                 headers={"Authorization": f"Bearer {token}"},
                 timeout=5
             )
@@ -787,9 +860,10 @@ class SmartCash(App):
     # -------------------------
 
     def realizar_operacion(self, ruta, datos, titulo):
+        servidor = self.obtener_servidor()
         try:
             respuesta = requests.post(
-                f"{SERVIDOR}{ruta}",
+                f"{servidor}{ruta}",
                 json=datos,
                 headers={"Authorization": f"Bearer {token}"},
                 timeout=5
@@ -812,16 +886,17 @@ class SmartCash(App):
                 )
 
         except requests.RequestException:
-            self.mensaje("Error", "No se pudo conectar con SmartCash.")
+            self.mensaje("Error", f"No se pudo conectar con:\n{servidor}")
 
     # -------------------------
     # HISTORIAL
     # -------------------------
 
     def consultar_movimientos(self, instancia):
+        servidor = self.obtener_servidor()
         try:
             respuesta = requests.get(
-                f"{SERVIDOR}/api/movimientos",
+                f"{servidor}/api/movimientos",
                 headers={
                     "Authorization": f"Bearer {token}"
                 },
@@ -884,6 +959,7 @@ class SmartCash(App):
             self.mensaje("Error", "No se pudo consultar el historial.")
 
     def aplicar_filtros_admin(self, instancia):
+        servidor = self.obtener_servidor()
         parametros = {
             "usuario": self.filtro_usuario.text.strip(),
             "tipo": self.filtro_tipo.text.strip(),
@@ -903,7 +979,7 @@ class SmartCash(App):
                 )
 
             respuesta = requests.get(
-                f"{SERVIDOR}/api/admin/movimientos",
+                f"{servidor}/api/admin/movimientos",
                 params=parametros,
                 headers={
                     "Authorization": f"Bearer {self.token_admin}"
@@ -964,11 +1040,12 @@ class SmartCash(App):
 
     def cerrar_sesion(self, instancia):
         global token
+        servidor = self.obtener_servidor()
 
         if token:
             try:
                 requests.post(
-                    f"{SERVIDOR}/api/logout",
+                    f"{servidor}/api/logout",
                     headers={"Authorization": f"Bearer {token}"},
                     timeout=5
                 )
