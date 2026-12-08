@@ -31,8 +31,16 @@ jobs:
         run: |
           export JAVA_HOME="$JAVA_HOME_17_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
-          export ANDROID_SDK_ROOT="/usr/local/lib/android/sdk"
-          export ANDROID_HOME="/usr/local/lib/android/sdk"
+          SDK_DIR="/usr/local/lib/android/sdk"
+          if [ ! -e "$SDK_DIR/tools" ] && [ -d "$SDK_DIR/cmdline-tools" ]; then
+             mkdir -p "$SDK_DIR/tools"
+             ln -sfn "$SDK_DIR/cmdline-tools/latest" "$SDK_DIR/tools/bin" 2>/dev/null || true
+             if [ -d "$SDK_DIR/cmdline-tools/latest/bin" ]; then
+                rm -rf "$SDK_DIR/tools/bin"
+                ln -s "$SDK_DIR/cmdline-tools/latest/bin" "$SDK_DIR/tools/bin"
+             fi
+          fi
+          yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" --licenses || true
           buildozer android debug
 
       - name: Subir APK como artefacto
