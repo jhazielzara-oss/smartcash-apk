@@ -29,6 +29,8 @@ jobs:
 
       - name: Compilar APK con Buildozer
         run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
           buildozer android debug
 
       - name: Subir APK como artefacto
