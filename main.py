@@ -1,0 +1,1013 @@
+import requests
+import base64
+import io
+
+from kivy.app import App
+from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.label import Label
+from kivy.uix.textinput import TextInput
+from kivy.uix.button import Button
+from kivy.uix.popup import Popup
+from kivy.core.window import Window
+from kivy.graphics import Color, RoundedRectangle
+from kivy.uix.scrollview import ScrollView
+from kivy.core.image import Image as CoreImage
+from kivy.uix.image import Image as QRImage
+
+
+# Cambia 127.0.0.1 por la IP local de tu laptop al probar desde el celular (APK)
+SERVIDOR = "http://192.168.1.7:5000"
+token = None
+
+# Colores originales
+FONDO = (16/255, 21/255, 47/255, 1)
+PRINCIPAL = (124/255, 77/255, 255/255, 1)
+TARJETA = (27/255, 33/255, 69/255, 1)
+TEXTO = (1, 1, 1, 1)
+SECUNDARIO = (185/255, 183/255, 216/255, 1)
+VERDE = (56/255, 211/255, 159/255, 1)
+ROJO = (255/255, 92/255, 112/255, 1)
+AZUL = (66/255, 165/255, 1, 1)
+
+
+class SmartCash(App):
+
+    def build(self):
+        Window.clearcolor = FONDO
+
+        self.contenedor = BoxLayout(
+            orientation="vertical",
+            padding=25,
+            spacing=15
+        )
+
+        self.mostrar_login()
+        return self.contenedor
+
+    def tarjeta(self):
+        caja = BoxLayout(
+            orientation="vertical",
+            padding=20,
+            spacing=15,
+            size_hint_y=None
+        )
+
+        caja.bind(minimum_height=caja.setter("height"))
+
+        with caja.canvas.before:
+            Color(*TARJETA)
+            fondo = RoundedRectangle(
+                pos=caja.pos,
+                size=caja.size,
+                radius=[18]
+            )
+
+        caja.bind(
+            pos=lambda obj, value: setattr(fondo, "pos", value),
+            size=lambda obj, value: setattr(fondo, "size", value)
+        )
+
+        return caja
+
+    def crear_boton(self, texto, color=PRINCIPAL, accion=None):
+        boton = Button(
+            text=texto,
+            size_hint_y=None,
+            height=55,
+            background_normal="",
+            background_color=color,
+            color=TEXTO,
+            bold=True,
+            font_size=15
+        )
+
+        if accion:
+            boton.bind(on_press=accion)
+
+        return boton
+
+    def crear_campo(self, texto, password=False):
+        return TextInput(
+            hint_text=texto,
+            password=password,
+            multiline=False,
+            size_hint_y=None,
+            height=55,
+            background_color=FONDO,
+            foreground_color=TEXTO,
+            hint_text_color=SECUNDARIO,
+            cursor_color=PRINCIPAL,
+            padding=[12, 15]
+        )
+
+    def preparar_pantalla(self, titulo, accion_volver=None):
+        self.contenedor.clear_widgets()
+
+        self.contenedor.add_widget(Label(
+            text=f"[b]{titulo}[/b]",
+            markup=True,
+            font_size=27,
+            color=PRINCIPAL,
+            size_hint_y=None,
+            height=65
+        ))
+
+        if accion_volver:
+            self.contenedor.add_widget(self.crear_boton(
+                "← VOLVER",
+                ROJO,
+                lambda x: accion_volver()
+            ))
+
+        scroll = ScrollView()
+
+        self.panel = BoxLayout(
+            orientation="vertical",
+            spacing=15,
+            padding=5,
+            size_hint_y=None
+        )
+
+        self.panel.bind(minimum_height=self.panel.setter("height"))
+
+        scroll.add_widget(self.panel)
+        self.contenedor.add_widget(scroll)
+
+    def mostrar_login(self):
+        self.contenedor.clear_widgets()
+
+        self.contenedor.add_widget(Label(
+            text="[b]SMARTCASH[/b]",
+            markup=True,
+            font_size=36,
+            color=PRINCIPAL,
+            size_hint_y=None,
+            height=90
+        ))
+
+        self.contenedor.add_widget(Label(
+            text="CAJERO AUTOMÁTICO DIGITAL",
+            font_size=13,
+            color=SECUNDARIO,
+            size_hint_y=None,
+            height=35
+        ))
+
+        tarjeta = self.tarjeta()
+
+        tarjeta.add_widget(Label(
+            text="[b]Iniciar sesión[/b]",
+            markup=True,
+            font_size=23,
+            color=TEXTO,
+            size_hint_y=None,
+            height=50
+        ))
+
+        self.usuario = self.crear_campo("Nombre de usuario")
+        self.pin = self.crear_campo("PIN de seguridad", True)
+
+        tarjeta.add_widget(self.usuario)
+        tarjeta.add_widget(self.pin)
+
+        tarjeta.add_widget(self.crear_boton(
+            "INICIAR SESIÓN",
+            PRINCIPAL,
+            self.iniciar_sesion
+        ))
+
+        self.contenedor.add_widget(tarjeta)
+        self.contenedor.add_widget(self.crear_boton(
+            "CREAR CUENTA NUEVA",
+            AZUL,
+            self.pantalla_registro
+        ))
+        self.contenedor.add_widget(self.crear_boton(
+            "ACCESO ADMINISTRADOR",
+            PRINCIPAL,
+            self.pantalla_login_admin
+        ))
+
+    # -------------------------
+    # LOGIN DE ADMINISTRADOR
+    # -------------------------
+
+    def pantalla_login_admin(self, instancia):
+        self.preparar_pantalla("ADMINISTRADOR")
+
+        self.panel.add_widget(Label(
+            text="Acceso exclusivo para administrador",
+            color=SECUNDARIO,
+            size_hint_y=None,
+            height=50
+        ))
+
+        self.admin_usuario = self.crear_campo("Usuario administrador")
+        self.admin_password = self.crear_campo(
+            "Contraseña",
+            True
+        )
+
+        self.panel.add_widget(self.admin_usuario)
+        self.panel.add_widget(self.admin_password)
+
+        self.panel.add_widget(self.crear_boton(
+            "INICIAR SESIÓN",
+            PRINCIPAL,
+            self.iniciar_sesion_admin
+        ))
+
+        self.panel.add_widget(self.crear_boton(
+            "VOLVER AL INICIO",
+            ROJO,
+            lambda x: self.mostrar_login()
+        ))
+
+    def iniciar_sesion_admin(self, instancia):
+        try:
+            respuesta = requests.post(
+                f"{SERVIDOR}/api/admin/login",
+                json={
+                    "usuario": self.admin_usuario.text.strip(),
+                    "password": self.admin_password.text.strip()
+                },
+                timeout=5
+            )
+
+            datos = respuesta.json()
+
+            if respuesta.status_code == 200:
+                self.token_admin = datos["token"]
+                self.mostrar_panel_admin()
+            else:
+                self.mensaje(
+                    "Error",
+                    datos.get("error", "Acceso denegado.")
+                )
+
+        except requests.RequestException:
+            self.mensaje(
+                "Error",
+                "No se pudo conectar con SmartCash."
+            )
+
+    # -------------------------
+    # PANEL DE ADMINISTRADOR
+    # -------------------------
+
+    def mostrar_panel_admin(self):
+        self.preparar_pantalla("PANEL ADMINISTRADOR")
+
+        self.panel.add_widget(Label(
+            text="Bienvenido al centro de administración",
+            color=SECUNDARIO,
+            size_hint_y=None,
+            height=55
+        ))
+
+        self.panel.add_widget(self.crear_boton(
+            "USUARIOS REGISTRADOS",
+            VERDE,
+            self.consultar_usuarios_admin
+        ))
+
+        self.panel.add_widget(self.crear_boton(
+            "BITÁCORA DE MOVIMIENTOS",
+            AZUL,
+            self.consultar_movimientos_admin
+        ))
+
+        self.panel.add_widget(self.crear_boton(
+            "VOLVER AL INICIO",
+            ROJO,
+            lambda x: self.mostrar_login()
+        ))
+
+    def consultar_usuarios_admin(self, instancia):
+        try:
+            respuesta = requests.get(
+                f"{SERVIDOR}/api/admin/usuarios",
+                headers={
+                    "Authorization": f"Bearer {self.token_admin}"
+                },
+                timeout=5
+            )
+
+            datos = respuesta.json()
+
+            if respuesta.status_code != 200:
+                self.mensaje(
+                    "Error",
+                    datos.get("error", "No se pudieron consultar los usuarios.")
+                )
+                return
+
+            self.preparar_pantalla(
+                "USUARIOS REGISTRADOS",
+                lambda: self.mostrar_panel_admin()
+            )
+
+            self.panel.add_widget(Label(
+                text=f"Total de usuarios: {datos['total']}",
+                color=VERDE,
+                font_size=18,
+                size_hint_y=None,
+                height=50
+            ))
+
+            usuarios = datos.get("usuarios", [])
+
+            if not usuarios:
+                self.panel.add_widget(Label(
+                    text="Todavía no hay usuarios registrados.",
+                    color=SECUNDARIO,
+                    size_hint_y=None,
+                    height=60
+                ))
+
+            for usuario in usuarios:
+                tarjeta = self.tarjeta()
+
+                tarjeta.add_widget(Label(
+                    text=(
+                        f"[b]{usuario['nombre']}[/b]\n"
+                        f"Usuario: {usuario['usuario']}\n"
+                        f"Saldo: ${usuario['saldo']:.2f}\n"
+                        f"Registro: {usuario['fecha_registro']}"
+                    ),
+                    markup=True,
+                    color=TEXTO,
+                    halign="left",
+                    valign="middle",
+                    size_hint_y=None,
+                    height=115
+                ))
+
+                self.panel.add_widget(tarjeta)
+
+        except (requests.RequestException, KeyError, TypeError, ValueError):
+            self.mensaje("Error", "No se pudieron consultar los usuarios.")
+
+    def consultar_movimientos_admin(self, instancia):
+        try:
+            respuesta = requests.get(
+                f"{SERVIDOR}/api/admin/movimientos",
+                headers={
+                    "Authorization": f"Bearer {self.token_admin}"
+                },
+                timeout=5
+            )
+
+            datos = respuesta.json()
+
+            if respuesta.status_code != 200:
+                self.mensaje(
+                    "Error",
+                    datos.get("error", "No se pudo consultar la bitácora.")
+                )
+                return
+
+            self.preparar_pantalla(
+                "BITÁCORA DE MOVIMIENTOS",
+                lambda: self.mostrar_panel_admin()
+            )
+
+            self.filtro_usuario = self.crear_campo(
+                "Buscar por usuario"
+            )
+
+            self.filtro_tipo = self.crear_campo(
+                "Tipo: depósito, transferencia..."
+            )
+
+            self.filtro_fecha = self.crear_campo(
+                "Fecha (DD/MM/AAAA)"
+            )
+
+            self.filtro_min = self.crear_campo(
+                "Cantidad mínima"
+            )
+
+            self.filtro_max = self.crear_campo(
+                "Cantidad máxima"
+            )
+
+            self.panel.add_widget(self.filtro_usuario)
+            self.panel.add_widget(self.filtro_tipo)
+            self.panel.add_widget(self.filtro_fecha)
+            self.panel.add_widget(self.filtro_min)
+            self.panel.add_widget(self.filtro_max)
+
+            self.panel.add_widget(self.crear_boton(
+                "BUSCAR MOVIMIENTOS",
+                PRINCIPAL,
+                self.aplicar_filtros_admin
+            ))
+
+            self.panel.add_widget(Label(
+                text=f"Total de movimientos: {datos['total']}",
+                color=VERDE,
+                font_size=18,
+                size_hint_y=None,
+                height=50
+            ))
+
+            movimientos = datos.get("movimientos", [])
+
+            if not movimientos:
+                self.panel.add_widget(Label(
+                    text="Todavía no hay movimientos.",
+                    color=SECUNDARIO,
+                    size_hint_y=None,
+                    height=60
+                ))
+
+            for movimiento in movimientos:
+                tarjeta = self.tarjeta()
+
+                tarjeta.add_widget(Label(
+                    text=(
+                        f"[b]{movimiento.get('tipo', '')}[/b]\n"
+                        f"Usuario: {movimiento.get('usuario', '')}\n"
+                        f"Cantidad: ${float(movimiento.get('cantidad', 0)):.2f}\n"
+                        f"Fecha: {movimiento.get('fecha', '')}\n"
+                        f"{movimiento.get('detalle', '')}"
+                    ),
+                    markup=True,
+                    color=TEXTO,
+                    halign="left",
+                    valign="middle",
+                    size_hint_y=None,
+                    height=120
+                ))
+
+                self.panel.add_widget(tarjeta)
+
+        except (requests.RequestException, KeyError, TypeError, ValueError):
+            self.mensaje("Error", "No se pudo consultar la bitácora.")
+
+    # -------------------------
+    # REGISTRO DE USUARIOS
+    # -------------------------
+
+    def pantalla_registro(self, instancia):
+        self.preparar_pantalla("CREAR CUENTA")
+
+        self.panel.add_widget(Label(
+            text="Registra una nueva cuenta",
+            color=SECUNDARIO,
+            size_hint_y=None,
+            height=45
+        ))
+
+        self.nombre_registro = self.crear_campo("Nombre completo")
+        self.usuario_registro = self.crear_campo("Nombre de usuario")
+        self.pin_registro = self.crear_campo("PIN de 4 dígitos", True)
+        self.confirmar_pin = self.crear_campo("Confirmar PIN", True)
+
+        self.panel.add_widget(self.nombre_registro)
+        self.panel.add_widget(self.usuario_registro)
+        self.panel.add_widget(self.pin_registro)
+        self.panel.add_widget(self.confirmar_pin)
+
+        self.panel.add_widget(self.crear_boton(
+            "REGISTRARME",
+            VERDE,
+            self.registrar_usuario
+        ))
+
+        self.panel.add_widget(self.crear_boton(
+            "VOLVER AL INICIO",
+            ROJO,
+            lambda x: self.mostrar_login()
+        ))
+
+    def registrar_usuario(self, instancia):
+        datos = {
+            "nombre": self.nombre_registro.text.strip(),
+            "usuario": self.usuario_registro.text.strip(),
+            "pin": self.pin_registro.text.strip(),
+            "confirmar_pin": self.confirmar_pin.text.strip()
+        }
+
+        try:
+            respuesta = requests.post(
+                f"{SERVIDOR}/api/registro",
+                json=datos,
+                timeout=5
+            )
+
+            resultado = respuesta.json()
+
+            if respuesta.status_code == 201:
+                self.mostrar_login()
+                self.usuario.text = datos["usuario"]
+
+                self.mensaje(
+                    "Registro exitoso",
+                    "Tu cuenta fue creada correctamente."
+                )
+            else:
+                self.mensaje(
+                    "Error de registro",
+                    resultado.get("error", "No se pudo crear la cuenta.")
+                )
+
+        except requests.RequestException:
+            self.mensaje(
+                "Error",
+                "No se pudo conectar con SmartCash."
+            )
+
+    # -------------------------
+    # LOGIN
+    # -------------------------
+
+    def iniciar_sesion(self, instancia):
+        global token
+
+        try:
+            respuesta = requests.post(
+                f"{SERVIDOR}/api/login",
+                json={
+                    "usuario": self.usuario.text.strip(),
+                    "pin": self.pin.text.strip()
+                },
+                timeout=5
+            )
+
+            datos = respuesta.json()
+
+            if respuesta.status_code == 200:
+                token = datos["token"]
+                self.nombre_usuario = datos["nombre"]
+                self.mostrar_menu(self.nombre_usuario)
+            else:
+                self.mensaje("Error", datos.get("error", "Error de acceso."))
+
+        except requests.RequestException:
+            self.mensaje("Error", "No se pudo conectar con SmartCash.")
+
+    # -------------------------
+    # MENÚ PRINCIPAL
+    # -------------------------
+
+    def mostrar_menu(self, nombre):
+        self.preparar_pantalla("SMARTCASH")
+
+        self.panel.add_widget(Label(
+            text=f"[b]¡Bienvenido![/b]\n{nombre}",
+            markup=True,
+            font_size=20,
+            color=TEXTO,
+            size_hint_y=None,
+            height=75
+        ))
+
+        self.panel.add_widget(self.crear_boton(
+            "CONSULTAR SALDO",
+            VERDE,
+            self.consultar_saldo
+        ))
+
+        self.panel.add_widget(self.crear_boton(
+            "DEPOSITAR DINERO",
+            PRINCIPAL,
+            self.pantalla_deposito
+        ))
+
+        self.panel.add_widget(self.crear_boton(
+            "TRANSFERIR DINERO",
+            PRINCIPAL,
+            self.pantalla_transferencia
+        ))
+
+        self.panel.add_widget(self.crear_boton(
+            "MOVIMIENTOS",
+            AZUL,
+            self.consultar_movimientos
+        ))
+
+        self.panel.add_widget(self.crear_boton(
+            "VINCULAR TELEGRAM",
+            VERDE,
+            self.vincular_telegram
+        ))
+
+        self.panel.add_widget(self.crear_boton(
+            "CERRAR SESIÓN",
+            ROJO,
+            self.cerrar_sesion
+        ))
+
+    # -------------------------
+    # VINCULAR TELEGRAM
+    # -------------------------
+
+    def vincular_telegram(self, instancia):
+        try:
+            respuesta = requests.post(
+                f"{SERVIDOR}/api/telegram/vincular",
+                headers={"Authorization": f"Bearer {token}"},
+                timeout=10
+            )
+
+            datos = respuesta.json()
+
+            if respuesta.status_code != 200:
+                self.mensaje(
+                    "Telegram",
+                    datos.get("error", "No se pudo generar el QR.")
+                )
+                return
+
+            qr_base64 = datos.get("qr")
+            enlace = datos.get("enlace", "")
+
+            if not qr_base64:
+                self.mensaje("Telegram", "No se recibió el código QR.")
+                return
+
+            imagen_bytes = base64.b64decode(qr_base64)
+            textura = CoreImage(io.BytesIO(imagen_bytes), ext="png").texture
+
+            contenido = BoxLayout(
+                orientation="vertical",
+                padding=15,
+                spacing=10
+            )
+
+            contenido.add_widget(Label(
+                text="Escanea el QR desde Telegram.\nTienes 5 minutos.",
+                color=TEXTO,
+                size_hint_y=None,
+                height=55
+            ))
+
+            contenido.add_widget(QRImage(
+                texture=textura,
+                size_hint=(1, 0.72),
+                allow_stretch=True,
+                keep_ratio=True
+            ))
+
+            contenido.add_widget(Label(
+                text=enlace,
+                color=SECUNDARIO,
+                font_size=10,
+                size_hint_y=None,
+                height=45
+            ))
+
+            popup = Popup(
+                title="Vincular Telegram",
+                content=contenido,
+                size_hint=(0.9, 0.85)
+            )
+
+            contenido.add_widget(self.crear_boton(
+                "CERRAR",
+                PRINCIPAL,
+                lambda x: popup.dismiss()
+            ))
+
+            popup.open()
+
+        except (requests.RequestException, ValueError, KeyError):
+            self.mensaje(
+                "Telegram",
+                "No se pudo conectar con el servidor."
+            )
+
+    # -------------------------
+    # CONSULTAR SALDO
+    # -------------------------
+
+    def consultar_saldo(self, instancia):
+        try:
+            respuesta = requests.get(
+                f"{SERVIDOR}/api/saldo",
+                headers={"Authorization": f"Bearer {token}"},
+                timeout=5
+            )
+
+            datos = respuesta.json()
+
+            if respuesta.status_code == 200:
+                self.mensaje(
+                    "Saldo disponible",
+                    f"${datos['saldo']:.2f}"
+                )
+            else:
+                self.mensaje("Error", datos.get("error", "Error al consultar."))
+
+        except requests.RequestException:
+            self.mensaje("Error", "No se pudo consultar el saldo.")
+
+    # -------------------------
+    # DEPÓSITOS
+    # -------------------------
+
+    def pantalla_deposito(self, instancia):
+        self.preparar_pantalla("DEPOSITAR")
+
+        self.panel.add_widget(Label(
+            text="¿Cuánto deseas depositar?",
+            color=TEXTO,
+            size_hint_y=None,
+            height=50
+        ))
+
+        self.cantidad = self.crear_campo("Cantidad en pesos")
+        self.panel.add_widget(self.cantidad)
+
+        self.panel.add_widget(self.crear_boton(
+            "CONFIRMAR DEPÓSITO",
+            VERDE,
+            self.depositar
+        ))
+
+        self.panel.add_widget(self.crear_boton(
+            "VOLVER",
+            ROJO,
+            lambda x: self.mostrar_menu(self.nombre_usuario)
+        ))
+
+    def depositar(self, instancia):
+        self.realizar_operacion(
+            "/api/depositar",
+            {"cantidad": self.cantidad.text},
+            "Depósito"
+        )
+
+    # -------------------------
+    # TRANSFERENCIAS
+    # -------------------------
+
+    def pantalla_transferencia(self, instancia):
+        self.preparar_pantalla("TRANSFERIR")
+
+        self.panel.add_widget(Label(
+            text="Usuario destinatario:",
+            color=TEXTO,
+            size_hint_y=None,
+            height=40
+        ))
+
+        self.destinatario = self.crear_campo("Nombre de usuario")
+        self.cantidad = self.crear_campo("Cantidad en pesos")
+
+        self.panel.add_widget(self.destinatario)
+        self.panel.add_widget(self.cantidad)
+
+        self.panel.add_widget(self.crear_boton(
+            "CONFIRMAR TRANSFERENCIA",
+            PRINCIPAL,
+            self.transferir
+        ))
+
+        self.panel.add_widget(self.crear_boton(
+            "VOLVER",
+            ROJO,
+            lambda x: self.mostrar_menu(self.nombre_usuario)
+        ))
+
+    def transferir(self, instancia):
+        self.realizar_operacion(
+            "/api/transferir",
+            {
+                "destinatario": self.destinatario.text.strip(),
+                "cantidad": self.cantidad.text
+            },
+            "Transferencia"
+        )
+
+    # -------------------------
+    # FUNCIÓN GENERAL
+    # -------------------------
+
+    def realizar_operacion(self, ruta, datos, titulo):
+        try:
+            respuesta = requests.post(
+                f"{SERVIDOR}{ruta}",
+                json=datos,
+                headers={"Authorization": f"Bearer {token}"},
+                timeout=5
+            )
+
+            resultado = respuesta.json()
+
+            if respuesta.status_code == 200:
+                self.mensaje(
+                    titulo,
+                    resultado.get("mensaje", "Operación realizada.") +
+                    f"\nSaldo: ${resultado.get('saldo', 0):.2f}"
+                )
+
+                self.mostrar_menu(self.nombre_usuario)
+            else:
+                self.mensaje(
+                    "Error",
+                    resultado.get("error", "No se pudo realizar la operación.")
+                )
+
+        except requests.RequestException:
+            self.mensaje("Error", "No se pudo conectar con SmartCash.")
+
+    # -------------------------
+    # HISTORIAL
+    # -------------------------
+
+    def consultar_movimientos(self, instancia):
+        try:
+            respuesta = requests.get(
+                f"{SERVIDOR}/api/movimientos",
+                headers={
+                    "Authorization": f"Bearer {token}"
+                },
+                timeout=5
+            )
+
+            datos = respuesta.json()
+
+            if respuesta.status_code != 200:
+                self.mensaje(
+                    "Error",
+                    datos.get("error", "Error al consultar movimientos.")
+                )
+                return
+
+            self.preparar_pantalla(
+                "MIS MOVIMIENTOS",
+                lambda: self.mostrar_menu(self.nombre_usuario)
+            )
+
+            movimientos = datos.get("movimientos", [])
+
+            self.panel.add_widget(Label(
+                text=f"Total de movimientos: {len(movimientos)}",
+                color=VERDE,
+                font_size=18,
+                size_hint_y=None,
+                height=50
+            ))
+
+            if not movimientos:
+                self.panel.add_widget(Label(
+                    text="Todavía no tienes movimientos.",
+                    color=SECUNDARIO,
+                    size_hint_y=None,
+                    height=60
+                ))
+
+            for movimiento in movimientos:
+                tarjeta = self.tarjeta()
+
+                tarjeta.add_widget(Label(
+                    text=(
+                        f"[b]{movimiento.get('tipo', '')}[/b]\n"
+                        f"Cantidad: ${float(movimiento.get('cantidad', 0)):.2f}\n"
+                        f"Fecha: {movimiento.get('fecha', '')}\n"
+                        f"{movimiento.get('detalle', '')}"
+                    ),
+                    markup=True,
+                    color=TEXTO,
+                    halign="left",
+                    valign="middle",
+                    size_hint_y=None,
+                    height=110
+                ))
+
+                self.panel.add_widget(tarjeta)
+
+        except (requests.RequestException, KeyError, TypeError, ValueError):
+            self.mensaje("Error", "No se pudo consultar el historial.")
+
+    def aplicar_filtros_admin(self, instancia):
+        parametros = {
+            "usuario": self.filtro_usuario.text.strip(),
+            "tipo": self.filtro_tipo.text.strip(),
+            "fecha": self.filtro_fecha.text.strip(),
+            "orden": "reciente"
+        }
+
+        try:
+            if self.filtro_min.text.strip():
+                parametros["cantidad_min"] = float(
+                    self.filtro_min.text.strip()
+                )
+
+            if self.filtro_max.text.strip():
+                parametros["cantidad_max"] = float(
+                    self.filtro_max.text.strip()
+                )
+
+            respuesta = requests.get(
+                f"{SERVIDOR}/api/admin/movimientos",
+                params=parametros,
+                headers={
+                    "Authorization": f"Bearer {self.token_admin}"
+                },
+                timeout=5
+            )
+
+            datos = respuesta.json()
+
+            if respuesta.status_code != 200:
+                self.mensaje(
+                    "Error",
+                    datos.get("error", "No se pudo filtrar.")
+                )
+                return
+
+            self.preparar_pantalla(
+                "RESULTADOS DE BÚSQUEDA",
+                lambda: self.consultar_movimientos_admin(None)
+            )
+
+            self.panel.add_widget(Label(
+                text=f"Movimientos encontrados: {datos['total']}",
+                color=VERDE,
+                size_hint_y=None,
+                height=50
+            ))
+
+            for movimiento in datos.get("movimientos", []):
+                tarjeta = self.tarjeta()
+
+                tarjeta.add_widget(Label(
+                    text=(
+                        f"[b]{movimiento.get('tipo', '')}[/b]\n"
+                        f"Usuario: {movimiento.get('usuario', '')}\n"
+                        f"Cantidad: ${float(movimiento.get('cantidad', 0)):.2f}\n"
+                        f"Fecha: {movimiento.get('fecha', '')}\n"
+                        f"{movimiento.get('detalle', '')}"
+                    ),
+                    markup=True,
+                    color=TEXTO,
+                    halign="left",
+                    valign="middle",
+                    size_hint_y=None,
+                    height=120
+                ))
+
+                self.panel.add_widget(tarjeta)
+
+        except ValueError:
+            self.mensaje("Error", "Las cantidades deben ser números válidos.")
+        except (requests.RequestException, KeyError, TypeError):
+            self.mensaje("Error", "No se pudo realizar la búsqueda.")
+
+    # -------------------------
+    # CERRAR SESIÓN
+    # -------------------------
+
+    def cerrar_sesion(self, instancia):
+        global token
+
+        if token:
+            try:
+                requests.post(
+                    f"{SERVIDOR}/api/logout",
+                    headers={"Authorization": f"Bearer {token}"},
+                    timeout=5
+                )
+            except requests.RequestException:
+                pass
+
+        token = None
+        self.mostrar_login()
+
+    # -------------------------
+    # MENSAJES
+    # -------------------------
+
+    def mensaje(self, titulo, texto):
+        contenido = BoxLayout(
+            orientation="vertical",
+            padding=15,
+            spacing=10
+        )
+
+        contenido.add_widget(Label(
+            text=texto,
+            color=TEXTO
+        ))
+
+        popup = Popup(
+            title=titulo,
+            content=contenido,
+            size_hint=(0.85, 0.5)
+        )
+
+        contenido.add_widget(self.crear_boton(
+            "ACEPTAR",
+            PRINCIPAL,
+            lambda x: popup.dismiss()
+        ))
+
+        popup.open()
+
+
+if __name__ == "__main__":
+    SmartCash().run()
