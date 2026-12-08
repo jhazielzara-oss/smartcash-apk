@@ -29,20 +29,23 @@ jobs:
 
       - name: Compilar APK con Buildozer
         run: |
-            export JAVA_HOME="$JAVA_HOME_17_X64"
-            export PATH="$JAVA_HOME/bin:$PATH"
-            SDK_ROOT="/home/runner/.buildozer/android/platform/android-sdk"
-            mkdir -p "$SDK_ROOT/cmdline-tools"
-            if [ ! -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
-              curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdline-tools.zip
-              unzip -q /tmp/cmdline-tools.zip -d "$SDK_ROOT/cmdline-tools"
-              mv "$SDK_ROOT/cmdline-tools/cmdline-tools" "$SDK_ROOT/cmdline-tools/latest"
-              rm -f /tmp/cmdline-tools.zip
-            fi
-            set +o pipefail
-            yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
-            "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-33" "build-tools;33.0.2"
-            buildozer android debug
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          SDK_ROOT="/home/runner/.buildozer/android/platform/android-sdk"
+          mkdir -p "$SDK_ROOT/cmdline-tools/latest"
+          if [ ! -f "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+             curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdline-tools.zip
+             unzip -q /tmp/cmdline-tools.zip -d /tmp/cmdline-extract
+             mv /tmp/cmdline-extract/cmdline-tools/* "$SDK_ROOT/cmdline-tools/latest/"
+             rm -rf /tmp/cmdline-tools.zip /tmp/cmdline-extract
+           fi
+           mkdir -p "$SDK_ROOT/tools/bin"
+            ln -sf "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "$SDK_ROOT/tools/bin/sdkmanager"
+           chmod +x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "$SDK_ROOT/tools/bin/sdkmanager"
+           set +o pipefail
+           yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
+          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-33" "build-tools;33.0.2"
+          buildozer android debug
 
       - name: Subir APK como artefacto
         uses: actions/upload-artifact@v4
