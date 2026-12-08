@@ -16,7 +16,7 @@ from kivy.uix.image import Image as QRImage
 
 
 # Cambia 127.0.0.1 por la IP local de tu laptop al probar desde el celular (APK)
-SERVIDOR = "http://192.168.1.7:5000"
+SERVIDOR = "http://192.168.137.1:5000"
 token = None
 
 # Colores originales
