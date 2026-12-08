@@ -54,6 +54,12 @@ jobs:
 
           rm -rf .buildozer/android/platform/build-*/build/venv
 
+          VENV_DIR=".buildozer/android/platform/build-arm64-v8a_armeabi-v7a/build/venv"
+          rm -rf "$VENV_DIR"
+          mkdir -p "$(dirname "$VENV_DIR")"
+          "$PYTHON311_BIN/python3.11" -m venv "$VENV_DIR"
+          "$VENV_DIR/bin/python" -m pip install --upgrade "pip==24.3.1" setuptools wheel
+
           buildozer android debug
       - name: Subir APK como artefacto
         uses: actions/upload-artifact@v4
