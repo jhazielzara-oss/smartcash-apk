@@ -31,11 +31,9 @@ jobs:
         run: |
           export JAVA_HOME="$JAVA_HOME_17_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
-          mkdir -p /home/runner/.buildozer/android/platform
-          if [ -d "/usr/local/lib/android/sdk" ] && [ ! -e "/home/runner/.buildozer/android/platform/android-sdk" ]; then
-            cp -r /usr/local/lib/android/sdk /home/runner/.buildozer/android/platform/android-sdk
-          fi
-          yes | buildozer android debug
+          export ANDROID_SDK_ROOT="/usr/local/lib/android/sdk"
+          export ANDROID_HOME="/usr/local/lib/android/sdk"
+          buildozer android debug
 
       - name: Subir APK como artefacto
         uses: actions/upload-artifact@v4
