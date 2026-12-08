@@ -33,6 +33,10 @@ jobs:
           export JAVA_HOME="$JAVA_HOME_17_X64"
           export PATH="$PYTHON311_BIN:$JAVA_HOME/bin:$PATH"
 
+          sudo ln -sf "$PYTHON311_BIN/python3.11" /usr/local/bin/python3
+          sudo ln -sf "$PYTHON311_BIN/python3.11" /usr/local/bin/python
+          sudo ln -sf "$PYTHON311_BIN/python3.11" /usr/bin/python3
+
           SDK_ROOT="/home/runner/.buildozer/android/platform/android-sdk"
           mkdir -p "$SDK_ROOT/cmdline-tools/latest"
           if [ ! -f "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
@@ -48,7 +52,6 @@ jobs:
           yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
           "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-33" "build-tools;33.0.2"
 
-          # Limpiar build/venv previo
           rm -rf .buildozer/android/platform/build-*/build/venv
 
           buildozer android debug
