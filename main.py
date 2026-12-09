@@ -15,6 +15,7 @@ from kivy.uix.scrollview import ScrollView
 from kivy.core.image import Image as CoreImage
 from kivy.uix.image import Image as QRImage
 from kivy.storage.jsonstore import JsonStore
+from kivy.metrics import dp, sp
 
 
 # IP/URL inicial si todavía no se ha guardado ninguna desde la app
@@ -49,7 +50,7 @@ class SmartCash(App):
     def guardar_servidor(self, instancia):
         nueva_url = self.campo_servidor.text.strip().rstrip("/")
         if not nueva_url:
-            self.mensaje("Servidor", "Escribe una dirección válida (ej. http://192.168.1.7:5000).")
+            self.mensaje("Servidor", "Escribe una dirección válida (ej. http://192.168.137.1:5000).")
             return
 
         if not nueva_url.startswith(("http://", "https://")):
@@ -66,8 +67,8 @@ class SmartCash(App):
 
         self.contenedor = BoxLayout(
             orientation="vertical",
-            padding=[18, 15, 18, 15],
-            spacing=10
+            padding=[dp(16), dp(14), dp(16), dp(14)],
+            spacing=dp(10)
         )
 
         self.mostrar_login()
@@ -76,8 +77,8 @@ class SmartCash(App):
     def tarjeta(self):
         caja = BoxLayout(
             orientation="vertical",
-            padding=20,
-            spacing=15,
+            padding=dp(18),
+            spacing=dp(12),
             size_hint_y=None
         )
 
@@ -88,7 +89,7 @@ class SmartCash(App):
             fondo = RoundedRectangle(
                 pos=caja.pos,
                 size=caja.size,
-                radius=[18]
+                radius=[dp(16)]
             )
 
         caja.bind(
@@ -102,12 +103,12 @@ class SmartCash(App):
         boton = Button(
             text=texto,
             size_hint_y=None,
-            height=55,
+            height=dp(52),
             background_normal="",
             background_color=color,
             color=TEXTO,
             bold=True,
-            font_size=15
+            font_size=sp(15)
         )
 
         if accion:
@@ -121,12 +122,13 @@ class SmartCash(App):
             password=password,
             multiline=False,
             size_hint_y=None,
-            height=55,
+            height=dp(52),
+            font_size=sp(16),
             background_color=FONDO,
             foreground_color=TEXTO,
             hint_text_color=SECUNDARIO,
             cursor_color=PRINCIPAL,
-            padding=[12, 15]
+            padding=[dp(14), dp(14)]
         )
 
     def preparar_pantalla(self, titulo, accion_volver=None):
@@ -135,10 +137,10 @@ class SmartCash(App):
         self.contenedor.add_widget(Label(
             text=f"[b]{titulo}[/b]",
             markup=True,
-            font_size=27,
+            font_size=sp(24),
             color=PRINCIPAL,
             size_hint_y=None,
-            height=65
+            height=dp(54)
         ))
 
         if accion_volver:
@@ -152,8 +154,8 @@ class SmartCash(App):
 
         self.panel = BoxLayout(
             orientation="vertical",
-            spacing=15,
-            padding=5,
+            spacing=dp(12),
+            padding=dp(4),
             size_hint_y=None
         )
 
@@ -172,8 +174,8 @@ class SmartCash(App):
 
         cuerpo = BoxLayout(
             orientation="vertical",
-            spacing=18,
-            padding=[4, 12, 4, 30],
+            spacing=dp(14),
+            padding=[dp(2), dp(8), dp(2), dp(24)],
             size_hint_y=None
         )
         cuerpo.bind(minimum_height=cuerpo.setter("height"))
@@ -181,35 +183,35 @@ class SmartCash(App):
         cuerpo.add_widget(Label(
             text="[b]SMARTCASH[/b]",
             markup=True,
-            font_size=38,
+            font_size=sp(34),
             color=PRINCIPAL,
             size_hint_y=None,
-            height=64
+            height=dp(50)
         ))
 
         cuerpo.add_widget(Label(
             text="CAJERO AUTOMÁTICO DIGITAL",
-            font_size=14,
+            font_size=sp(13),
             color=SECUNDARIO,
             size_hint_y=None,
-            height=28
+            height=dp(22)
         ))
 
-        # Tarjeta de configuración de servidor (sin recompilar APK)
+        # Tarjeta de configuración de servidor
         caja_srv = self.tarjeta()
-        caja_srv.spacing = 12
-        caja_srv.padding = 18
+        caja_srv.padding = dp(16)
+        caja_srv.spacing = dp(10)
         caja_srv.add_widget(Label(
             text="[b]Servidor / Host[/b]",
             markup=True,
-            font_size=17,
+            font_size=sp(15),
             color=TEXTO,
             size_hint_y=None,
-            height=30
+            height=dp(24)
         ))
         self.campo_servidor = self.crear_campo("http://192.168.137.1:5000")
-        self.campo_servidor.font_size = 16
-        self.campo_servidor.height = 58
+        self.campo_servidor.font_size = sp(15)
+        self.campo_servidor.height = dp(48)
         self.campo_servidor.text = self.obtener_servidor()
         caja_srv.add_widget(self.campo_servidor)
 
@@ -218,32 +220,32 @@ class SmartCash(App):
             AZUL,
             self.guardar_servidor
         )
-        btn_srv.height = 54
-        btn_srv.font_size = 15
+        btn_srv.height = dp(46)
+        btn_srv.font_size = sp(14)
         caja_srv.add_widget(btn_srv)
         cuerpo.add_widget(caja_srv)
 
         # Tarjeta principal de inicio de sesión
         tarjeta = self.tarjeta()
-        tarjeta.padding = 24
-        tarjeta.spacing = 18
+        tarjeta.padding = dp(20)
+        tarjeta.spacing = dp(14)
 
         tarjeta.add_widget(Label(
             text="[b]Iniciar sesión[/b]",
             markup=True,
-            font_size=26,
+            font_size=sp(22),
             color=TEXTO,
             size_hint_y=None,
-            height=46
+            height=dp(36)
         ))
 
         self.usuario = self.crear_campo("Nombre de usuario")
-        self.usuario.font_size = 18
-        self.usuario.height = 64
+        self.usuario.font_size = sp(17)
+        self.usuario.height = dp(56)
 
         self.pin = self.crear_campo("PIN de seguridad", True)
-        self.pin.font_size = 18
-        self.pin.height = 64
+        self.pin.font_size = sp(17)
+        self.pin.height = dp(56)
 
         tarjeta.add_widget(self.usuario)
         tarjeta.add_widget(self.pin)
@@ -253,11 +255,10 @@ class SmartCash(App):
             PRINCIPAL,
             self.iniciar_sesion
         )
-        btn_login.height = 64
-        btn_login.font_size = 17
+        btn_login.height = dp(56)
+        btn_login.font_size = sp(16)
 
         tarjeta.add_widget(btn_login)
-
         cuerpo.add_widget(tarjeta)
 
         btn_registro = self.crear_boton(
@@ -265,16 +266,16 @@ class SmartCash(App):
             AZUL,
             self.pantalla_registro
         )
-        btn_registro.height = 58
-        btn_registro.font_size = 15
+        btn_registro.height = dp(52)
+        btn_registro.font_size = sp(15)
 
         btn_admin = self.crear_boton(
             "ACCESO ADMINISTRADOR",
             PRINCIPAL,
             self.pantalla_login_admin
         )
-        btn_admin.height = 58
-        btn_admin.font_size = 15
+        btn_admin.height = dp(52)
+        btn_admin.font_size = sp(15)
 
         cuerpo.add_widget(btn_registro)
         cuerpo.add_widget(btn_admin)
@@ -291,9 +292,10 @@ class SmartCash(App):
 
         self.panel.add_widget(Label(
             text="Acceso exclusivo para administrador",
+            font_size=sp(15),
             color=SECUNDARIO,
             size_hint_y=None,
-            height=50
+            height=dp(44)
         ))
 
         self.admin_usuario = self.crear_campo("Usuario administrador")
@@ -355,9 +357,10 @@ class SmartCash(App):
 
         self.panel.add_widget(Label(
             text="Bienvenido al centro de administración",
+            font_size=sp(15),
             color=SECUNDARIO,
             size_hint_y=None,
-            height=55
+            height=dp(48)
         ))
 
         self.panel.add_widget(self.crear_boton(
@@ -406,9 +409,9 @@ class SmartCash(App):
             self.panel.add_widget(Label(
                 text=f"Total de usuarios: {datos['total']}",
                 color=VERDE,
-                font_size=18,
+                font_size=sp(17),
                 size_hint_y=None,
-                height=50
+                height=dp(42)
             ))
 
             usuarios = datos.get("usuarios", [])
@@ -416,15 +419,16 @@ class SmartCash(App):
             if not usuarios:
                 self.panel.add_widget(Label(
                     text="Todavía no hay usuarios registrados.",
+                    font_size=sp(15),
                     color=SECUNDARIO,
                     size_hint_y=None,
-                    height=60
+                    height=dp(50)
                 ))
 
             for usuario in usuarios:
                 tarjeta = self.tarjeta()
 
-                tarjeta.add_widget(Label(
+                lbl = Label(
                     text=(
                         f"[b]{usuario['nombre']}[/b]\n"
                         f"Usuario: {usuario['usuario']}\n"
@@ -432,12 +436,15 @@ class SmartCash(App):
                         f"Registro: {usuario['fecha_registro']}"
                     ),
                     markup=True,
+                    font_size=sp(14),
                     color=TEXTO,
                     halign="left",
                     valign="middle",
                     size_hint_y=None,
-                    height=115
-                ))
+                    height=dp(105)
+                )
+                lbl.bind(size=lbl.setter("text_size"))
+                tarjeta.add_widget(lbl)
 
                 self.panel.add_widget(tarjeta)
 
@@ -504,9 +511,9 @@ class SmartCash(App):
             self.panel.add_widget(Label(
                 text=f"Total de movimientos: {datos['total']}",
                 color=VERDE,
-                font_size=18,
+                font_size=sp(17),
                 size_hint_y=None,
-                height=50
+                height=dp(42)
             ))
 
             movimientos = datos.get("movimientos", [])
@@ -514,15 +521,16 @@ class SmartCash(App):
             if not movimientos:
                 self.panel.add_widget(Label(
                     text="Todavía no hay movimientos.",
+                    font_size=sp(15),
                     color=SECUNDARIO,
                     size_hint_y=None,
-                    height=60
+                    height=dp(50)
                 ))
 
             for movimiento in movimientos:
                 tarjeta = self.tarjeta()
 
-                tarjeta.add_widget(Label(
+                lbl = Label(
                     text=(
                         f"[b]{movimiento.get('tipo', '')}[/b]\n"
                         f"Usuario: {movimiento.get('usuario', '')}\n"
@@ -531,12 +539,15 @@ class SmartCash(App):
                         f"{movimiento.get('detalle', '')}"
                     ),
                     markup=True,
+                    font_size=sp(14),
                     color=TEXTO,
                     halign="left",
                     valign="middle",
                     size_hint_y=None,
-                    height=120
-                ))
+                    height=dp(115)
+                )
+                lbl.bind(size=lbl.setter("text_size"))
+                tarjeta.add_widget(lbl)
 
                 self.panel.add_widget(tarjeta)
 
@@ -552,9 +563,10 @@ class SmartCash(App):
 
         self.panel.add_widget(Label(
             text="Registra una nueva cuenta",
+            font_size=sp(15),
             color=SECUNDARIO,
             size_hint_y=None,
-            height=45
+            height=dp(40)
         ))
 
         self.nombre_registro = self.crear_campo("Nombre completo")
@@ -657,10 +669,10 @@ class SmartCash(App):
         self.panel.add_widget(Label(
             text=f"[b]¡Bienvenido![/b]\n{nombre}",
             markup=True,
-            font_size=20,
+            font_size=sp(19),
             color=TEXTO,
             size_hint_y=None,
-            height=75
+            height=dp(68)
         ))
 
         self.panel.add_widget(self.crear_boton(
@@ -733,15 +745,16 @@ class SmartCash(App):
 
             contenido = BoxLayout(
                 orientation="vertical",
-                padding=15,
-                spacing=10
+                padding=dp(14),
+                spacing=dp(10)
             )
 
             contenido.add_widget(Label(
                 text="Escanea el QR desde Telegram.\nTienes 5 minutos.",
+                font_size=sp(15),
                 color=TEXTO,
                 size_hint_y=None,
-                height=55
+                height=dp(50)
             ))
 
             contenido.add_widget(QRImage(
@@ -751,13 +764,17 @@ class SmartCash(App):
                 keep_ratio=True
             ))
 
-            contenido.add_widget(Label(
+            lbl_link = Label(
                 text=enlace,
                 color=SECUNDARIO,
-                font_size=10,
+                font_size=sp(11),
+                halign="center",
+                valign="middle",
                 size_hint_y=None,
-                height=45
-            ))
+                height=dp(42)
+            )
+            lbl_link.bind(size=lbl_link.setter("text_size"))
+            contenido.add_widget(lbl_link)
 
             popup = Popup(
                 title="Vincular Telegram",
@@ -814,9 +831,10 @@ class SmartCash(App):
 
         self.panel.add_widget(Label(
             text="¿Cuánto deseas depositar?",
+            font_size=sp(16),
             color=TEXTO,
             size_hint_y=None,
-            height=50
+            height=dp(44)
         ))
 
         self.cantidad = self.crear_campo("Cantidad en pesos")
@@ -850,9 +868,10 @@ class SmartCash(App):
 
         self.panel.add_widget(Label(
             text="Usuario destinatario:",
+            font_size=sp(16),
             color=TEXTO,
             size_hint_y=None,
-            height=40
+            height=dp(36)
         ))
 
         self.destinatario = self.crear_campo("Nombre de usuario")
@@ -950,23 +969,24 @@ class SmartCash(App):
             self.panel.add_widget(Label(
                 text=f"Total de movimientos: {len(movimientos)}",
                 color=VERDE,
-                font_size=18,
+                font_size=sp(17),
                 size_hint_y=None,
-                height=50
+                height=dp(42)
             ))
 
             if not movimientos:
                 self.panel.add_widget(Label(
                     text="Todavía no tienes movimientos.",
+                    font_size=sp(15),
                     color=SECUNDARIO,
                     size_hint_y=None,
-                    height=60
+                    height=dp(50)
                 ))
 
             for movimiento in movimientos:
                 tarjeta = self.tarjeta()
 
-                tarjeta.add_widget(Label(
+                lbl = Label(
                     text=(
                         f"[b]{movimiento.get('tipo', '')}[/b]\n"
                         f"Cantidad: ${float(movimiento.get('cantidad', 0)):.2f}\n"
@@ -974,12 +994,15 @@ class SmartCash(App):
                         f"{movimiento.get('detalle', '')}"
                     ),
                     markup=True,
+                    font_size=sp(14),
                     color=TEXTO,
                     halign="left",
                     valign="middle",
                     size_hint_y=None,
-                    height=110
-                ))
+                    height=dp(105)
+                )
+                lbl.bind(size=lbl.setter("text_size"))
+                tarjeta.add_widget(lbl)
 
                 self.panel.add_widget(tarjeta)
 
@@ -1032,14 +1055,15 @@ class SmartCash(App):
             self.panel.add_widget(Label(
                 text=f"Movimientos encontrados: {datos['total']}",
                 color=VERDE,
+                font_size=sp(17),
                 size_hint_y=None,
-                height=50
+                height=dp(42)
             ))
 
             for movimiento in datos.get("movimientos", []):
                 tarjeta = self.tarjeta()
 
-                tarjeta.add_widget(Label(
+                lbl = Label(
                     text=(
                         f"[b]{movimiento.get('tipo', '')}[/b]\n"
                         f"Usuario: {movimiento.get('usuario', '')}\n"
@@ -1048,12 +1072,15 @@ class SmartCash(App):
                         f"{movimiento.get('detalle', '')}"
                     ),
                     markup=True,
+                    font_size=sp(14),
                     color=TEXTO,
                     halign="left",
                     valign="middle",
                     size_hint_y=None,
-                    height=120
-                ))
+                    height=dp(115)
+                )
+                lbl.bind(size=lbl.setter("text_size"))
+                tarjeta.add_widget(lbl)
 
                 self.panel.add_widget(tarjeta)
 
@@ -1090,19 +1117,24 @@ class SmartCash(App):
     def mensaje(self, titulo, texto):
         contenido = BoxLayout(
             orientation="vertical",
-            padding=15,
-            spacing=10
+            padding=dp(15),
+            spacing=dp(12)
         )
 
-        contenido.add_widget(Label(
+        lbl_msg = Label(
             text=texto,
-            color=TEXTO
-        ))
+            font_size=sp(15),
+            color=TEXTO,
+            halign="center",
+            valign="middle"
+        )
+        lbl_msg.bind(size=lbl_msg.setter("text_size"))
+        contenido.add_widget(lbl_msg)
 
         popup = Popup(
             title=titulo,
             content=contenido,
-            size_hint=(0.85, 0.5)
+            size_hint=(0.88, 0.45)
         )
 
         contenido.add_widget(self.crear_boton(
