@@ -172,8 +172,8 @@ class SmartCash(App):
 
         cuerpo = BoxLayout(
             orientation="vertical",
-            spacing=14,
-            padding=[0, 5, 0, 25],
+            spacing=18,
+            padding=[4, 12, 4, 30],
             size_hint_y=None
         )
         cuerpo.bind(minimum_height=cuerpo.setter("height"))
@@ -181,75 +181,103 @@ class SmartCash(App):
         cuerpo.add_widget(Label(
             text="[b]SMARTCASH[/b]",
             markup=True,
-            font_size=32,
+            font_size=38,
             color=PRINCIPAL,
             size_hint_y=None,
-            height=55
+            height=64
         ))
 
         cuerpo.add_widget(Label(
             text="CAJERO AUTOMÁTICO DIGITAL",
-            font_size=12,
+            font_size=14,
             color=SECUNDARIO,
             size_hint_y=None,
-            height=24
+            height=28
         ))
 
         # Tarjeta de configuración de servidor (sin recompilar APK)
         caja_srv = self.tarjeta()
+        caja_srv.spacing = 12
+        caja_srv.padding = 18
         caja_srv.add_widget(Label(
             text="[b]Servidor / Host[/b]",
             markup=True,
-            font_size=16,
+            font_size=17,
             color=TEXTO,
             size_hint_y=None,
-            height=28
+            height=30
         ))
-        self.campo_servidor = self.crear_campo("http://192.168.1.7:5000")
+        self.campo_servidor = self.crear_campo("http://192.168.137.1:5000")
+        self.campo_servidor.font_size = 16
+        self.campo_servidor.height = 58
         self.campo_servidor.text = self.obtener_servidor()
         caja_srv.add_widget(self.campo_servidor)
-        caja_srv.add_widget(self.crear_boton(
+
+        btn_srv = self.crear_boton(
             "GUARDAR SERVIDOR",
             AZUL,
             self.guardar_servidor
-        ))
+        )
+        btn_srv.height = 54
+        btn_srv.font_size = 15
+        caja_srv.add_widget(btn_srv)
         cuerpo.add_widget(caja_srv)
 
-        # Tarjeta de inicio de sesión
+        # Tarjeta principal de inicio de sesión
         tarjeta = self.tarjeta()
+        tarjeta.padding = 24
+        tarjeta.spacing = 18
 
         tarjeta.add_widget(Label(
             text="[b]Iniciar sesión[/b]",
             markup=True,
-            font_size=22,
+            font_size=26,
             color=TEXTO,
             size_hint_y=None,
-            height=40
+            height=46
         ))
 
         self.usuario = self.crear_campo("Nombre de usuario")
+        self.usuario.font_size = 18
+        self.usuario.height = 64
+
         self.pin = self.crear_campo("PIN de seguridad", True)
+        self.pin.font_size = 18
+        self.pin.height = 64
 
         tarjeta.add_widget(self.usuario)
         tarjeta.add_widget(self.pin)
 
-        tarjeta.add_widget(self.crear_boton(
+        btn_login = self.crear_boton(
             "INICIAR SESIÓN",
             PRINCIPAL,
             self.iniciar_sesion
-        ))
+        )
+        btn_login.height = 64
+        btn_login.font_size = 17
+
+        tarjeta.add_widget(btn_login)
 
         cuerpo.add_widget(tarjeta)
-        cuerpo.add_widget(self.crear_boton(
+
+        btn_registro = self.crear_boton(
             "CREAR CUENTA NUEVA",
             AZUL,
             self.pantalla_registro
-        ))
-        cuerpo.add_widget(self.crear_boton(
+        )
+        btn_registro.height = 58
+        btn_registro.font_size = 15
+
+        btn_admin = self.crear_boton(
             "ACCESO ADMINISTRADOR",
             PRINCIPAL,
             self.pantalla_login_admin
-        ))
+        )
+        btn_admin.height = 58
+        btn_admin.font_size = 15
+
+        cuerpo.add_widget(btn_registro)
+        cuerpo.add_widget(btn_admin)
 
         scroll.add_widget(cuerpo)
         self.contenedor.add_widget(scroll)
